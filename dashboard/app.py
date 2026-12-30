@@ -205,15 +205,35 @@ col3.metric(
 st.divider()
 
 
+
 # ==========================================
 # 8. PETA PERSEBARAN GEMPA
 # ==========================================
 
 st.subheader("Peta Persebaran Gempa Bumi")
 
-map_df = filtered_df.dropna(
-    subset=["latitude", "longitude"]
+# Menyiapkan data koordinat
+map_df = filtered_df.copy()
+
+# Memastikan koordinat berbentuk angka
+map_df["latitude"] = pd.to_numeric(
+    map_df["latitude"], errors="coerce"
 )
+
+map_df["longitude"] = pd.to_numeric(
+    map_df["longitude"], errors="coerce"
+)
+
+# Menghapus koordinat yang kosong atau tidak valid
+map_df = map_df.dropna(
+    subset=["latitude", "longitude", "magnitude"]
+)
+
+# Memastikan koordinat berada dalam rentang geografis
+map_df = map_df[
+    (map_df["latitude"].between(-90, 90)) &
+    (map_df["longitude"].between(-180, 180))
+]
 
 if not map_df.empty:
 
@@ -222,7 +242,6 @@ if not map_df.empty:
         lat="latitude",
         lon="longitude",
         color="magnitude",
-        size="magnitude",
         hover_name="place",
         hover_data={
             "magnitude": True,
@@ -238,7 +257,18 @@ if not map_df.empty:
 
     fig_map.update_layout(
         height=550,
-        margin=dict(l=0, r=0, t=50, b=0)
+        margin=dict(
+            l=0,
+            r=0,
+            t=50,
+            b=0
+        ),
+        geo=dict(
+            showland=True,
+            showocean=True,
+            showcountries=True,
+            showcoastlines=True
+        )
     )
 
     st.plotly_chart(
@@ -247,10 +277,10 @@ if not map_df.empty:
     )
 
 else:
-    st.info("Koordinat lokasi gempa belum tersedia.")
 
-
-st.divider()
+    st.warning(
+        "Tidak ada data gempa dengan koordinat geografis yang valid."
+    )
 
 
 # ==========================================
